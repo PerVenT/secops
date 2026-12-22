@@ -1,6 +1,6 @@
 # Інструкція: Git pre-commit hook із Gitleaks
 
-[![Git pre-commit hook with Gitleaks](https://asciinema.org/a/CiCm4oUZAD1jnfVD.png)](https://asciinema.org/a/CiCm4oUZAD1jnfVD)
+![Git pre-commit hook with Gitleaks](docs/gitleaks-pre-commit.gif)
 
 ## 1. Призначення
 
