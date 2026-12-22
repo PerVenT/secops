@@ -1,6 +1,6 @@
 # Інструкція: Git pre-commit hook із Gitleaks
 
-[![asciicast](https://asciinema.org/a/CiCm4oUZAD1jnfVD.svg)](https://asciinema.org/a/CiCm4oUZAD1jnfVD)
+[![Git pre-commit hook with Gitleaks](https://asciinema.org/a/CiCm4oUZAD1jnfVD.png)](https://asciinema.org/a/CiCm4oUZAD1jnfVD)
 
 ## 1. Призначення
 
