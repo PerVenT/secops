@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # Інсталятор git pre-commit hook (gitleaks) за методом "curl | sh".
 # Використання:
-#   curl -fsSL https://raw.githubusercontent.com/PerVenT/gitleaks/main/scripts/install-gitleaks-hook.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/PerVenT/secops/main/scripts/install-gitleaks-hook.sh | sh
 set -eu
 
-REPO="${GITLEAKS_HOOK_REPO:-PerVenT/gitleaks}"
+REPO="${GITLEAKS_HOOK_REPO:-PerVenT/secops}"
 REF="${GITLEAKS_HOOK_REF:-main}"
 RAW_URL="https://raw.githubusercontent.com/${REPO}/${REF}/scripts/pre-commit-gitleaks.sh"
 

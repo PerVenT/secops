@@ -1,120 +1,43 @@
-# Інструкція: Git pre-commit hook із Gitleaks
+# SecOps Templates (`PerVenT/secops`)
 
-![Git pre-commit hook with Gitleaks](docs/gitleaks-pre-commit.gif)
+Центральний репозиторій шаблонів безпеки для локальної розробки та CI/CD (Security as Code).
 
-## 1. Призначення
+## 1. Структура репозиторію
 
-Цей документ описує встановлення, налаштування та перевірку git `pre-commit` хука з `gitleaks`.
-Хук сканує staged-зміни перед кожним комітом.
-Якщо `gitleaks` виявляє секрет, хук виводить повідомлення про помилку та відхиляє коміт.
+- `scripts/` — локальні git-хуки (`pre-commit` із `gitleaks`).
+- `.github/workflows/` — Reusable Workflows (`workflow_call`) для GitHub Actions.
+- `templates/gitlab/` — шаблони (`include`) для GitLab CI.
+- `docs/` — інструкції та демонстрації.
 
-## 2. Вимоги
+## 2. Локальний `pre-commit` хук (Gitleaks)
 
-Переконайтеся, що в системі встановлені такі інструменти:
+Дивіться інструкцію: [docs/gitleaks-pre-commit.md](docs/gitleaks-pre-commit.md).
 
-- `git`
-- `curl`
-- `bash`
-- `tar` (Linux, macOS) або `unzip` (Windows Git Bash)
+## 3. GitHub Actions: Reusable Workflow (`secret-scan`)
 
-Бінарний файл `gitleaks` встановлювати вручну не потрібно.
-Скрипт завантажує `gitleaks` автоматично відповідно до ОС та архітектури у `~/.local/bin` і перевіряє SHA-256.
+Образ зафіксовано за версією та SHA-256 дайджестом (`ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0...`).
+Workflow працює з правами `contents: read` (без запису в репозиторій) і автоматично підхоплює `.gitleaks.toml` продуктового репозиторію.
 
-## 3. Встановлення
+Додайте job у `.github/workflows/ci.yml` продуктового репозиторію:
 
-### 3.1. Через `curl | sh` (рекомендовано)
-
-1. Відкрийте термінал у корені git-репозиторію.
-2. Виконайте команду:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/PerVenT/gitleaks/main/scripts/install-gitleaks-hook.sh | sh
+```yaml
+jobs:
+  secret-scan:
+    uses: PerVenT/secops/.github/workflows/secret-scan.yml@main # або тег @v1
+    with:
+      log-opts: "" # порожньо = авто (PR/push), або "-n 1" / "--all"
 ```
 
-Для встановлення з іншої гілки задайте змінну `GITLEAKS_HOOK_REF`:
+## 4. GitLab CI: шаблон `.secret-scan`
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/PerVenT/gitleaks/<branch>/scripts/install-gitleaks-hook.sh | GITLEAKS_HOOK_REF=<branch> sh
-```
+Додайте `include` у `.gitlab-ci.yml` продуктового репозиторію:
 
-Інсталятор виконує такі дії:
+```yaml
+include:
+  - project: "PerVenT/secops"
+    ref: "main"
+    file: "/templates/gitlab/secret-scan.yml"
 
-1. Копіює скрипт у `.git/hooks/pre-commit`.
-2. Надає файлу права на виконання (`chmod +x`).
-3. Вмикає перевірку командою `git config hooks.gitleaks.enable true`.
-4. Встановлює `gitleaks` у `~/.local/bin`, якщо утиліта відсутня у `PATH`.
-
-### 3.2. Локально з репозиторію
-
-1. Відкрийте термінал у корені репозиторію.
-2. Виконайте команду:
-
-```sh
-sh scripts/install-gitleaks-hook.sh
-```
-
-## 4. Керування через `git config`
-
-Хук зчитує параметр `hooks.gitleaks.enable` із конфігурації git.
-
-- Увімкнути перевірку:
-
-```sh
-git config hooks.gitleaks.enable true
-```
-
-- Вимкнути перевірку:
-
-```sh
-git config hooks.gitleaks.enable false
-```
-
-- Перевірити поточний стан:
-
-```sh
-git config --bool --get hooks.gitleaks.enable
-```
-
-## 5. Перевірка роботи (Telegram Bot Token)
-
-Виконайте ці кроки, щоб підтвердити блокування секретів:
-
-1. Створіть тимчасовий файл із тестовим Telegram-токеном (формат: 8–10 цифр, двокрапка, 35 символів):
-
-```sh
-printf 'TELEGRAM_BOT_TOKEN=%s:%s\n' '1234567890' 'AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawX' > ./leak-test.txt
-```
-
-2. Додайте файл у staging:
-
-```sh
-git add leak-test.txt
-```
-
-3. Спробуйте створити коміт:
-
-```sh
-git commit -m "test: verify gitleaks hook"
-```
-
-4. Переконайтеся, що `gitleaks` виявив правило `telegram-bot-api-token` і відхилив коміт з кодом виходу `1`.
-5. Видаліть тестовий файл зі staging і з диска:
-
-```sh
-git reset HEAD leak-test.txt
-rm -f leak-test.txt
-```
-
-## 6. Видалення
-
-1. Видаліть файл хука:
-
-```sh
-rm -f "$(git rev-parse --git-path hooks/pre-commit)"
-```
-
-2. Видаліть параметр із конфігурації git:
-
-```sh
-git config --unset hooks.gitleaks.enable
+secret-scan:
+  extends: .secret-scan
 ```
